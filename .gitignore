@@ -1,0 +1,23 @@
+docs/
+
+# python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# env
+.venv/
+env/
+venv/
+
+# jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# raw files
+data/bronze/
+*.tar.gz
+*.tmp
+
+# system files
+.DS_Store
+Thumbs.db
