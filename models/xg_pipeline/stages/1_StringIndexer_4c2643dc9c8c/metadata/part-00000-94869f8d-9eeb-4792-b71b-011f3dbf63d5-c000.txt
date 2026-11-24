@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.feature.StringIndexerModel","timestamp":1795518924522,"sparkVersion":"4.0.5","uid":"StringIndexer_4c2643dc9c8c","paramMap":{"handleInvalid":"keep","outputCol":"technique_idx","inputCol":"technique"},"defaultParamMap":{"handleInvalid":"error","stringOrderType":"frequencyDesc","outputCol":"StringIndexer_4c2643dc9c8c__output"}}

@@ -3,16 +3,10 @@
 Dokumentasi teknis ini menjelaskan arsitektur, metodologi pemodelan, evaluasi metrik, dan justifikasi matematis untuk notebook pemodelan inti: **metaex_modeling.ipynb**.
 
 Pemodelan ini bertujuan untuk melatih dan mengevaluasi 4 pilar model prediktif analitik sepak bola tingkat lanjut (*spatio-temporal analytics*):
-
 1. **Expected Goals (xG)**: Estimasi probabilitas tembakan berbuah gol terkalibrasi presisi.
 2. **Pass Completion Probability**: Estimasi probabilitas keberhasilan penyelesaian operan.
 3. **Expected Threat (xT Grid $16 \times 12$)**: Matriks ancaman spasial pergerakan bola terhadap peningkatan peluang gol.
 4. **Expected Assists (xA)**: Estimasi relasional probabilitas gol yang diciptakan dari umpan kunci (*key pass*).
-
-> **Konsep xT:** xT adalah kerangka kerja analitik modern (dikembangkan oleh Karun Singh pada 2019) yang membagi lapangan menjadi grid $16 \times 12$ zona. Nilai ancaman tiap zona dihitung dari:
->
-> - Peluang tembakan dari zona tersebut ($xG$).
-> - Peluang bola berhasil dipindahkan dari satu zona ke zona lainnya.
 
 ---
 
@@ -64,7 +58,82 @@ flowchart TD
 
 ---
 
-## **2. Penjelasan Rinci Sel per Sel & Hasil Eksekusi Riil**
+## **2. Metodologi Komputasi & Cara Kerja 4 Pilar Model**
+
+Bagian ini merangkum secara sistematis model algoritma yang digunakan, rumus matematis perhitungan, dan metrik evaluasi untuk masing-masing dari 4 pilar analitik MetaEx:
+
+### **1. Expected Goals (xG)**
+* **Model yang Digunakan:**  
+  * **Champion Serving Model:** `LogisticRegression` PySpark (Unweighted Maximum Likelihood Estimation / MLE) dengan penalti regularisasi L2 `regParam = 0.0010`.
+  * **Benchmark Model:** `GBTClassifier` PySpark (`maxDepth = 5, maxIter = 30`).
+* **Cara Model Menghitung:**  
+  Menghitung kombinasi linear (*logit score* $z$) dari fitur spasial numerik (`distance_to_goal`, `shot_angle`, `under_pressure`) dan fitur kategorikal yang di-one-hot encode (`body_part`, `technique` termasuk volley, `play_pattern`), lalu mengonversinya menjadi probabilitas kontinu $[0.0, 1.0]$ menggunakan fungsi sigmoid:
+  $$z = \beta_0 + \beta_{\text{dist}} \cdot \text{distance} + \beta_{\text{angle}} \cdot \text{angle} + \beta_{\text{press}} \cdot \text{under\_pressure} + \sum \beta_i \cdot x_i$$
+  $$\text{xG} = \sigma(z) = \frac{1}{1 + e^{-z}}$$
+  *Koefisien spasial terlatih:* Intercept ($-2.5316$), Jarak ($-0.8682$, penurunan eksponensial), Sudut ($+0.4748$, pembesaran peluang), Tekanan Lawan ($-0.1115$, penalti gangguan fisik).
+* **Metrik Evaluasi (Test Set 15% - 15.202 tembakan):**  
+  * **Metrik Utama (Kalibrasi):** **Brier Score = 0.0827** (mendekati benchmark StatsBomb $0.0781$) dan **MAE vs StatsBomb = 4.00%** (selisih rata-rata hanya $\pm 0.04$, korelasi Pearson $r = 0.8613$).
+  * **Metrik Pendukung (Ranking):** **ROC-AUC = 0.7941** dan **PR-AUC = 0.4008** (membuktikan daya pemisah peluang tajam di tengah data timpang $8.56:1$, hampir $4\times$ lipat baseline acak $0.105$).
+
+---
+
+### **2. Pass Completion Probability (`is_completed`)**
+* **Model yang Digunakan:**  
+  `LogisticRegression` PySpark (`regParam = 0.01`) dilatih pada 2.685.062 operan latih (70%).
+* **Cara Model Menghitung:**  
+  Mengestimasi probabilitas biner apakah operan berhasil diterima rekan ($P(\text{is\_completed}=1)$) atau direbut/gagal ($0$) berdasarkan vektor spasial operan:
+  $$\text{Pass Completion Prob} = \sigma\Big(\mathbf{w}^T \mathbf{x} + b\Big)$$
+  Fitur input mencakup koordinat awal dan akhir $[start_x, start_y] \to [end_x, end_y]$, panjang operan (`pass_length`), sudut arah (`pass_angle`), ketinggian bola (`pass_height`: *Ground, Low, High*), status umpan silang (`is_cross`), dan tekanan bek lawan (`under_pressure`).
+* **Metrik Evaluasi (Test Set 15% - 575.442 operan):**  
+  * **Akurasi Klasifikasi:** **82.09%**
+  * **Daya Pembeda (ROC-AUC):** **0.8457**
+  * **Keseimbangan F1-Score:** **0.8082**
+  * **Kalibrasi Probabilitas (Brier Score):** **0.1240** (sangat rapat, ideal $< 0.15$)
+  * **Deviasi Rata-rata (MAE):** **0.2540** terhadap status biner $1/0$.
+
+---
+
+### **3. Expected Threat (xT)**
+* **Model yang Digunakan:**  
+  **Spatial Markovian Grid ($16 \times 12 = 192$ zona)** berbasis *Action-Value Transition Matrix* (bukan model ML klasifikasi biner).
+* **Cara Model Menghitung:**  
+  1. Lapangan ($120 \times 80$ yard) dibagi menjadi $16$ kolom horizontal $\times 12$ baris vertikal (192 sel).
+  2. Di setiap zona $[x, y]$, dihitung **Nilai Ancaman Zona $V(x, y)$** yang mencerminkan probabilitas kepemilikan bola berujung gol dalam beberapa fase aksi ke depan. Nilai $V$ diformulasikan melalui persamaan Rantai Markov (*Value Iteration*):
+     $$V(x, y) = \underbrace{\Big[S(x,y) \times G(x,y)\Big]}_{\text{Peluang gol langsung dari tembakan}} + \underbrace{\Big[M(x,y) \times \sum_{(x',y')} T_{(x,y) \to (x',y')} \times V(x', y')\Big]}_{\text{Peluang gol lanjutan dari operan ke zona lain}}$$
+     *Keterangan Komponen:*
+     * $S(x,y)$: Probabilitas pemain memilih menembak dari zona tersebut.
+     * $G(x,y)$: Rasio konversi tembakan menjadi gol (berbasis xG) di zona tersebut.
+     * $M(x,y) = 1 - S(x,y)$: Probabilitas pemain memilih mengoper/menggiring bola.
+     * $T_{(x,y) \to (x',y')}$: Probabilitas transisi pergerakan bola dari zona $[x,y]$ ke zona lain $[x',y']$.
+  3. **Nilai Ancaman Operan ($\Delta xT$):**  
+     Setiap operan yang berhasil berpindah dari zona awal ke zona akhir dihitung selisih ancamannya:
+     $$\Delta xT = V(end_x, end_y) - V(start_x, start_y)$$
+* **Hasil Evaluasi Taktis Skenario:**  
+  * *Through Ball* membelah pertahanan $(70, 40) \to (105, 40)$: **$\Delta xT = +0.2099$** (+21.0% lonjakan ancaman gol).
+  * *Flank Cross* sayap ke kotak penalti $(95, 72) \to (112, 40)$: **$\Delta xT = +0.2078$** (+20.8%).
+  * *Backpass Aman* mundur ke belakang $(65, 40) \to (35, 40)$: **$\Delta xT = -0.0007$** (penalti wajar karena bola menjauh dari gawang).
+  * *Max Threat Zone:* Area tepat di depan gawang memiliki nilai puncak **$V = 0.2863$**.
+
+---
+
+### **4. Expected Assists (xA)**
+* **Model yang Digunakan:**  
+  **Relational Derivation (Koneksi Relasional)** langsung dari model xG tembakan, **bukan** model ML terpisah yang di-training dari nol.
+* **Cara Model Menghitung:**  
+  1. Operan kunci (*key pass*) yang langsung berujung pada tembakan dihubungkan ke data tembakan melalui foreign key:
+     $$\text{feat\_shots.key\_pass\_id} == \text{feat\_passes.pass_id}$$
+  2. Nilai xA dari operan tersebut didefinisikan secara eksak sebagai **nilai xG dari tembakan yang dilahirkannya**:
+     $$\text{xA} = \text{xG}_{\text{shot}}$$
+  *Contoh Logika:*  
+  Jika seorang pemain memberikan operan matang ke depan gawang, dan rekannya langsung menembak dengan peluang $xG = 0.72$, maka si pengumpan resmi memperoleh **$xA = 0.72$** (terlepas dari apakah tembakan rekannya berbuah gol atau meleset). Jika rekan tidak langsung menembak, maka nilai xA bernilai $0$, namun kontribusi pergerakan bolanya tetap dihitung oleh nilai $\Delta xT$.
+* **Metrik Evaluasi (Test Set Tembakan Ber-Assist):**  
+  * **Rata-rata xA Terprediksi:** **10.43%**
+  * **Rasio Gol Aktual Umpan Kunci:** **11.13%** (kesesuaian sangat tinggi, selisih deviasi hanya $0.70\%$).
+  * **xA Brier Score:** **0.0824** (membuktikan estimasi probabilitas peluang assist terkalibrasi presisi dengan realitas).
+
+---
+
+## **3. Penjelasan Rinci Sel per Sel & Hasil Eksekusi Riil**
 
 Notebook **`metaex_modeling.ipynb`** terdiri dari 24 sel modular (sel 0 sampai sel 23) yang bersih dan terstruktur rapi:
 
@@ -96,7 +165,7 @@ Notebook **`metaex_modeling.ipynb`** terdiri dari 24 sel modular (sel 0 sampai s
 
 ---
 
-## **3. Keputusan Desain & Justifikasi Teoretis**
+## **4. Keputusan Desain & Justifikasi Teoretis**
 
 ### 1. Mengapa Menggunakan Logistic Regression (Unweighted MLE) dan Menghapus `classWeight`?
 
@@ -118,17 +187,17 @@ Notebook **`metaex_modeling.ipynb`** terdiri dari 24 sel modular (sel 0 sampai s
 
 ### 3. Detail Hyperparameter Tuning Model 1 (Sel 6): Mengapa Saat Tuning MASIH Memakai ROC-AUC dan TIDAK Langsung Brier/MAE?
 
-* **Apa yang Dilatih?**Model yang dilatih adalah **Logistic Regression** menggunakan data latih 70% (`train_shots`). Model mempelajari bobot optimal koefisien fitur spasial kontinu dan kategorikal melalui fungsi logit sigmoid.
-* **Apa yang Dituning & Dipilih?**Hyperparameter yang dituning adalah **`regParam`** (penalti regularisasi L2 / Ridge) dengan kandidat nilai: `[0.0001, 0.001, 0.01, 0.1]`. Tuning dilakukan pada **Validation Set 15%** murni (`val_shots`) agar tidak terjadi kebocoran data (*data leakage*). Nilai yang terpilih adalah **`regParam = 0.0010`** karena menghasilkan validation score tertinggi ($0.7889$).
+* **Apa yang Dilatih?** Model yang dilatih adalah **Logistic Regression** menggunakan data latih 70% (`train_shots`). Model mempelajari bobot optimal koefisien fitur spasial kontinu dan kategorikal melalui fungsi logit sigmoid.
+* **Apa yang Dituning & Dipilih?** Hyperparameter yang dituning adalah **`regParam`** (penalti regularisasi L2 / Ridge) dengan kandidat nilai: `[0.0001, 0.001, 0.01, 0.1]`. Tuning dilakukan pada **Validation Set 15%** murni (`val_shots`) agar tidak terjadi kebocoran data (*data leakage*). Nilai yang terpilih adalah **`regParam = 0.0010`** karena menghasilkan validation score tertinggi ($0.7889$).
 * **Kenapa di Tahap Tuning Ini Pemilihannya MASIH Memakai ROC-AUC?**
   * *Analogi Juri Sepak Bola:* Bayangkan Anda sedang melatih juri sepak bola. Tugas utamanya adalah **bisa membedakan mana peluang emas dan mana peluang sampah**.
   * ROC-AUC menguji: *"Apakah tembakan yang berbuah gol selalu kamu beri peringkat lebih tinggi daripada tembakan yang meleset?"*
   * ROC-AUC mengevaluasi seluruh spektrum batas ambang (*threshold-independent*). Model kandidat dengan ROC-AUC tertinggi pada Validation Set membuktikan bahwa pembobotan fiturnya paling tajam memisahkan peluang berbahaya vs tidak berbahaya.
-* **Apa yang Terjadi Kalau TIDAK Dituning Pakai ROC-AUC?**Parameter `regParam` adalah **"rem"** pengendali model:
+* **Apa yang Terjadi Kalau TIDAK Dituning Pakai ROC-AUC?** Parameter `regParam` adalah **"rem"** pengendali model:
   * *Kalau remnya kekendoran (`regParam` terlalu kecil):* Model akan *Overfitting* (menghafal data latih). Akibatnya, saat ada data tembakan baru di web, prediksinya ngawur.
   * *Kalau remnya kekencangan (`regParam` terlalu besar):* Model jadi *Underfitting* (tumpul/malas). Semua tembakan koefisiennya ditekan mendekati nol, sehingga model menganggap semua tembakan peluangnya sama rata 10%, baik itu tap-in di depan gawang kosong maupun tendangan dari tengah lapangan.
   * *Dengan tuning ROC-AUC:* Ditemukan tingkat regularisasi paling optimal (`regParam = 0.0010`) di mana model memiliki daya pembeda paling tajam tanpa overfitting.
-* **Kenapa Pas Tuning TIDAK Langsung Pakai Brier Score atau MAE Saja?**Ini karena adanya **jebakan data sepak bola (90% tembakan itu TIDAK GOL)**:
+* **Kenapa Pas Tuning TIDAK Langsung Pakai Brier Score atau MAE Saja?** Ini karena adanya **jebakan data sepak bola (90% tembakan itu TIDAK GOL)**:
   1. *Jebakan Brier Score:* Brier Score mengukur seberapa dekat tebakan dengan kejadian nyata. Karena 90% tembakan meleset, **model yang "bodoh dan malas" bisa mendapat Brier Score yang bagus!** Model cukup menebak flat: *"Semua tembakan peluangnya 10%"*. Brier Score-nya akan tetap kelihatan bagus ($\approx 0.09$), padahal model itu rusak secara taktik karena tidak bisa membedakan peluang bahaya vs peluang biasa.
   2. *Jebakan MAE:* MAE mengukur selisih terhadap StatsBomb. Saat model sedang belajar mandiri dari data lapangan, model tidak boleh terus-menerus "mencontek" jawaban StatsBomb.
 * **Urutan Data Science yang Benar (2 Tahap):**
@@ -166,32 +235,29 @@ Setelah Logistic Regression menemukan settingan terbaiknya (`reg=0.0010`), model
 Seluruh artefak model disimpan pada **Sel 20** dan disinkronkan ke Google Drive pada **Sel 23**:
 
 1. **Full PySpark Pipeline (`models/xg_pipeline` & `models/pass_pipeline`):**
-
    * *Cara Simpan:* Menggunakan `PipelineModel(stages=...).write().overwrite().save("models/...")`.
    * *Tujuan:* Menyimpan seluruh pipeline lengkap (StringIndexer, OneHotEncoder, VectorAssembler, StandardScaler, dan Model ML) dalam format Parquet terdistribusi sebagai arsip master untuk *re-training* atau *batch scoring* skala jutaan baris di cluster Spark.
 2. **Bobot Ringan JSON (`models/xg_model_weights.json`):**
-
    * *Cara Simpan:* Mengekstrak koefisien numerik murni langsung dari memori model Python: `lr_model.intercept`, `lr_model.coefficients`, serta `scaler_model.mean` & `scaler_model.std`, lalu disimpan menggunakan `json.dump(weights_dict, f, indent=2)`.
    * *Tujuan:* Berukuran sangat kecil ($\approx 2\text{ KB}$) dan menjadi "otak" backend FastAPI di web. Web server tidak perlu menyalakan PySpark atau Java; backend cukup membaca file JSON ini dan menghitung probabilitas menggunakan NumPy secara kilat (**$< 2$ ms**).
 3. **Matriks Ancaman Spasial JSON (`models/xt_grid_matrix.json`):**
-
    * *Cara Simpan:* Matriks NumPy surface $16 \times 12$ dikonversi menjadi list dan disimpan menggunakan `json.dump(xt_dict, f, indent=2)`.
    * *Tujuan:* Menyediakan tabel pencarian cepat (*lookup table*) bagi visualisasi pergerakan bola dan heatmap lapangan di antarmuka web.
 
 ---
 
-## **4. Matriks Algoritma, Kolom Fitur, & Skema Target**
+## **5. Matriks Algoritma, Kolom Fitur, & Skema Target**
 
 | Pilar Model                     | Algoritma Utama                                     | Kolom Target                                      | Fitur Numerik Kontinu                                                                                                                        | Fitur Kategorikal (One-Hot Encoded)                                                                                                                                      | Artefak Model Output                                        |
 | :------------------------------ | :-------------------------------------------------- | :------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| **Expected Goals (xG)**   | Logistic Regression (`regParam=0.001`)            | `is_goal` (0/1)                                 | •`distance_to_goal<br>`• `shot_angle<br>`• `under_pressure`                                                                         | •`body_part` (Right/Left Foot, Head)`<br>`• `technique` (**Volley**, Half-Volley, Normal, Lob, dll.)`<br>`• `play_pattern` (Regular, Corner, Counter) | `models/xg_pipeline/<br>``models/xg_model_weights.json` |
-| **Pass Completion**       | Logistic Regression (`regParam=0.01`)             | `is_completed` (0/1)                            | •`start_x`, `start_y<br>`• `end_x`, `end_y<br>`• `pass_length<br>`• `pass_angle<br>`• `under_pressure<br>`• `is_cross` | •`pass_height` (Ground, Low, High Pass)                                                                                                                               | `models/pass_pipeline/`                                   |
+| **Expected Goals (xG)**   | Logistic Regression (`regParam=0.001`)            | `is_goal` (0/1)                                 | •`distance_to_goal`<br>• `shot_angle`<br>• `under_pressure`                                                                         | •`body_part` (Right/Left Foot, Head)<br>• `technique` (**Volley**, Half-Volley, Normal, Lob, dll.)<br>• `play_pattern` (Regular, Corner, Counter) | `models/xg_pipeline/`<br>`models/xg_model_weights.json` |
+| **Pass Completion**       | Logistic Regression (`regParam=0.01`)             | `is_completed` (0/1)                            | •`start_x`, `start_y`<br>• `end_x`, `end_y`<br>• `pass_length`<br>• `pass_angle`<br>• `under_pressure`<br>• `is_cross` | •`pass_height` (Ground, Low, High Pass)                                                                                                                               | `models/pass_pipeline/`                                   |
 | **Expected Threat (xT)**  | Markovian Spatial Threat Surface ($16 \times 12$) | $\Delta xT = V_{\text{end}} - V_{\text{start}}$ | • Koordinat pitch ($x \in [0, 120]$, $y \in [0, 80]$ yard)                                                                              | N/A (Spatial Grid Binning)                                                                                                                                               | `models/xt_grid_matrix.json`                              |
-| **Expected Assists (xA)** | Relasional Link ($xA = xG_{\text{shot}}$)         | `actual_goal` (0/1)                             | • Koordinat tembakan hasil operan`<br>`• Jarak & sudut penerima umpan                                                                    | • Tipe operan umpan kunci (*Cross*, *Ground Pass*)                                                                                                                  | Terintegrasi via xG + Key Pass ID                           |
+| **Expected Assists (xA)** | Relasional Link ($xA = xG_{\text{shot}}$)         | `actual_goal` (0/1)                             | • Koordinat tembakan hasil operan<br>• Jarak & sudut penerima umpan                                                                    | • Tipe operan umpan kunci (*Cross*, *Ground Pass*)                                                                                                                  | Terintegrasi via xG + Key Pass ID                           |
 
 ---
 
-## **5. Rangkuman Hasil Evaluasi, Verdict Kelayakan, & Roadmap**
+## **6. Rangkuman Hasil Evaluasi, Verdict Kelayakan, & Roadmap**
 
 ### Rangkuman Metrik Final Model MetaEx
 
@@ -223,7 +289,6 @@ Expected Assists(xA)Rata-rata xA Pred: 10.43%        Akurasi Impresif     Selisi
 ### Verdict Kelayakan
 
 Model yang dihasilkan pada `metaex_modeling.ipynb` **telah memenuhi standar kelayakan tinggi untuk tahap produksi dan pertanggungjawaban akademis**:
-
 1. Tidak terjadi gejala *overconfidence* atau *probability blowing* (tembakan spekulatif tetap berada di persentase rendah $1\% - 5\%$, peluang emas di atas $40\%$).
 2. Kalibrasi probabilitas terhadap gol nyata terbukti sangat rapat (Brier Score $\le 0.083$).
 3. Model kelengkapan operan memiliki daya pembeda tinggi (ROC-AUC $0.8457$) dan terkalibrasi presisi (Brier Score $0.1240$, MAE $0.2540$).

@@ -1,1 +1,0 @@
-{"class":"org.apache.spark.ml.feature.StringIndexerModel","timestamp":1795449391560,"sparkVersion":"4.0.5","uid":"StringIndexer_2685cb4d3135","paramMap":{"handleInvalid":"keep","inputCol":"pass_height","outputCol":"pass_height_idx"},"defaultParamMap":{"handleInvalid":"error","outputCol":"StringIndexer_2685cb4d3135__output","stringOrderType":"frequencyDesc"}}
