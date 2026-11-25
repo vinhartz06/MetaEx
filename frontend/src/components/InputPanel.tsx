@@ -1,0 +1,345 @@
+import type {
+  MetaExModels,
+  PassInput,
+  ShotInput,
+  SimulationMode,
+} from '../types/metaex';
+
+interface InputPanelProps {
+  mode: SimulationMode;
+  models: MetaExModels;
+  shotInput: ShotInput;
+  passInput: PassInput;
+  onShotChange: (next: ShotInput) => void;
+  onPassChange: (next: PassInput) => void;
+}
+
+const SHOT_PRESETS: Array<{ label: string; values: Partial<ShotInput> }> = [
+  {
+    label: 'Penalty Spot',
+    values: { x: 108, y: 40, body_part: 'Right Foot', technique: 'Normal', play_pattern: 'Penalty', under_pressure: false },
+  },
+  {
+    label: '6-Yd Tap-In',
+    values: { x: 116, y: 40, body_part: 'Right Foot', technique: 'Normal', play_pattern: 'Regular Play', under_pressure: false },
+  },
+  {
+    label: 'Edge of Box',
+    values: { x: 102, y: 40, body_part: 'Right Foot', technique: 'Normal', play_pattern: 'Regular Play', under_pressure: true },
+  },
+  {
+    label: 'Tight Angle',
+    values: { x: 114, y: 24, body_part: 'Right Foot', technique: 'Volley', play_pattern: 'Regular Play', under_pressure: true },
+  },
+];
+
+const PASS_PRESETS: Array<{ label: string; values: Partial<PassInput> }> = [
+  {
+    label: 'Through Ball',
+    values: { start_x: 70, start_y: 40, end_x: 105, end_y: 40, pass_height: 'Ground Pass', is_cross: false, under_pressure: false },
+  },
+  {
+    label: 'Flank Cross',
+    values: { start_x: 95, start_y: 72, end_x: 112, end_y: 40, pass_height: 'High Pass', is_cross: true, under_pressure: false },
+  },
+  {
+    label: 'Backpass',
+    values: { start_x: 65, start_y: 40, end_x: 35, end_y: 40, pass_height: 'Ground Pass', is_cross: false, under_pressure: false },
+  },
+  {
+    label: 'Switch Play',
+    values: { start_x: 55, start_y: 15, end_x: 60, end_y: 65, pass_height: 'High Pass', is_cross: false, under_pressure: false },
+  },
+];
+
+export function InputPanel({
+  mode,
+  models,
+  shotInput,
+  passInput,
+  onShotChange,
+  onPassChange,
+}: InputPanelProps) {
+  const clamp = (val: number, max: number) =>
+    Math.min(Math.max(Number.isFinite(val) ? val : 0, 0), max);
+
+  return (
+    <aside className="rounded-lg border border-slate-200 bg-white p-4">
+      <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          {mode === 'shot' ? 'Shot Parameters' : 'Pass Parameters'}
+        </h2>
+        <span className="text-xs text-slate-400">120 × 80 yd</span>
+      </div>
+
+      {/* Quick Presets */}
+      <div className="mb-4">
+        <p className="mb-1.5 text-xs font-medium text-slate-600">Presets</p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {mode === 'shot'
+            ? SHOT_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => onShotChange({ ...shotInput, ...preset.values })}
+                  className="min-h-[36px] rounded border border-slate-200 bg-slate-50 px-2 py-1 text-left text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100"
+                >
+                  {preset.label}
+                </button>
+              ))
+            : PASS_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => onPassChange({ ...passInput, ...preset.values })}
+                  className="min-h-[36px] rounded border border-slate-200 bg-slate-50 px-2 py-1 text-left text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100"
+                >
+                  {preset.label}
+                </button>
+              ))}
+        </div>
+      </div>
+
+      {mode === 'shot' ? (
+        <div className="space-y-3">
+          {/* Coordinates */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Origin X (0–120)
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                step={0.5}
+                value={Number(shotInput.x.toFixed(1))}
+                onChange={(e) =>
+                  onShotChange({ ...shotInput, x: clamp(parseFloat(e.target.value), 120) })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Origin Y (0–80)
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                step={0.5}
+                value={Number(shotInput.y.toFixed(1))}
+                onChange={(e) =>
+                  onShotChange({ ...shotInput, y: clamp(parseFloat(e.target.value), 80) })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          {/* Body Part */}
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Body Part
+            </span>
+            <select
+              value={shotInput.body_part}
+              onChange={(e) =>
+                onShotChange({ ...shotInput, body_part: e.target.value })
+              }
+              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              {models.xg.labels.body_part.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Technique */}
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Technique
+            </span>
+            <select
+              value={shotInput.technique}
+              onChange={(e) =>
+                onShotChange({ ...shotInput, technique: e.target.value })
+              }
+              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              {models.xg.labels.technique.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Play Pattern */}
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Play Pattern
+            </span>
+            <select
+              value={shotInput.play_pattern}
+              onChange={(e) =>
+                onShotChange({ ...shotInput, play_pattern: e.target.value })
+              }
+              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              {models.xg.labels.play_pattern.map((opt) => {
+                const label = opt === 'Other' ? 'Penalty' : opt;
+                return (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+
+          {/* Under Pressure */}
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+            <span className="text-xs font-medium text-slate-700">
+              Under Defender Pressure
+            </span>
+            <input
+              type="checkbox"
+              checked={shotInput.under_pressure}
+              onChange={(e) =>
+                onShotChange({ ...shotInput, under_pressure: e.target.checked })
+              }
+              className="h-4 w-4 accent-slate-900"
+            />
+          </label>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {/* Start Coordinates */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Start X
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                step={0.5}
+                value={Number(passInput.start_x.toFixed(1))}
+                onChange={(e) =>
+                  onPassChange({ ...passInput, start_x: clamp(parseFloat(e.target.value), 120) })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Start Y
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                step={0.5}
+                value={Number(passInput.start_y.toFixed(1))}
+                onChange={(e) =>
+                  onPassChange({ ...passInput, start_y: clamp(parseFloat(e.target.value), 80) })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          {/* End Coordinates */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                End X
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                step={0.5}
+                value={Number(passInput.end_x.toFixed(1))}
+                onChange={(e) =>
+                  onPassChange({ ...passInput, end_x: clamp(parseFloat(e.target.value), 120) })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                End Y
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={80}
+                step={0.5}
+                value={Number(passInput.end_y.toFixed(1))}
+                onChange={(e) =>
+                  onPassChange({ ...passInput, end_y: clamp(parseFloat(e.target.value), 80) })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          {/* Pass Height */}
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Pass Height
+            </span>
+            <select
+              value={passInput.pass_height}
+              onChange={(e) =>
+                onPassChange({ ...passInput, pass_height: e.target.value })
+              }
+              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              {models.pass.labels.pass_height.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Toggles */}
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+            <span className="text-xs font-medium text-slate-700">
+              Cross Into Box
+            </span>
+            <input
+              type="checkbox"
+              checked={passInput.is_cross}
+              onChange={(e) =>
+                onPassChange({ ...passInput, is_cross: e.target.checked })
+              }
+              className="h-4 w-4 accent-slate-900"
+            />
+          </label>
+
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+            <span className="text-xs font-medium text-slate-700">
+              Under Defender Pressure
+            </span>
+            <input
+              type="checkbox"
+              checked={passInput.under_pressure}
+              onChange={(e) =>
+                onPassChange({ ...passInput, under_pressure: e.target.checked })
+              }
+              className="h-4 w-4 accent-slate-900"
+            />
+          </label>
+        </div>
+      )}
+    </aside>
+  );
+}
