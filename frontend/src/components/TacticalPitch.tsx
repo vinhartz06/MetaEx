@@ -20,6 +20,7 @@ interface TacticalPitchProps {
   shotInput: ShotInput;
   passInput: PassInput;
   showXtHeatmap: boolean;
+  onToggleXtHeatmap: () => void;
   onShotChange: (next: ShotInput) => void;
   onPassChange: (next: PassInput) => void;
 }
@@ -32,6 +33,7 @@ export function TacticalPitch({
   shotInput,
   passInput,
   showXtHeatmap,
+  onToggleXtHeatmap,
   onShotChange,
   onPassChange,
 }: TacticalPitchProps) {
@@ -105,37 +107,65 @@ export function TacticalPitch({
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+      <div className="mb-2 flex min-h-[28px] flex-wrap items-center justify-between gap-2">
         {mode === 'pass' ? (
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-500">Click moves:</span>
-            <button
-              type="button"
-              onClick={() => setActivePassHandle('start')}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                activePassHandle === 'start'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Start (S)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActivePassHandle('end')}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                activePassHandle === 'end'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              End (E)
-            </button>
-          </div>
+          <>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-600">
+                16×12 xT Grid
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showXtHeatmap}
+                aria-label="Toggle 16x12 xT Grid"
+                onClick={onToggleXtHeatmap}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                  showXtHeatmap
+                    ? 'border-green-700 bg-green-700'
+                    : 'border-slate-300 bg-slate-200'
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    showXtHeatmap ? 'translate-x-6' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-slate-500">Click moves:</span>
+              <button
+                type="button"
+                onClick={() => setActivePassHandle('start')}
+                className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  activePassHandle === 'start'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Start (S)
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePassHandle('end')}
+                className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                  activePassHandle === 'end'
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                End (E)
+              </button>
+            </div>
+          </>
         ) : (
-          <span className="text-xs text-slate-500">
-            Click or drag anywhere on the pitch
-          </span>
+          <div className="flex w-full justify-end">
+            <span className="text-xs text-slate-500">
+              Click or drag anywhere on the pitch
+            </span>
+          </div>
         )}
       </div>
 

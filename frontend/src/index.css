@@ -7,3 +7,58 @@
     color: #0f172a;
   }
 }
+
+@keyframes ball-glide {
+  0%, 100% {
+    transform: translateX(-1px) translateY(0px);
+  }
+  50% {
+    transform: translateX(2.5px) translateY(-1px);
+  }
+}
+
+@keyframes ball-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wind-streak {
+  0% {
+    transform: translateX(3px);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translateX(-2px);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(-5px);
+    opacity: 0.15;
+  }
+}
+
+.animate-ball-glide {
+  animation: ball-glide 1.8s ease-in-out infinite;
+}
+
+.animate-ball-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ball-spin 2.4s linear infinite;
+}
+
+.animate-wind-1 {
+  animation: wind-streak 1.1s ease-in-out infinite;
+}
+
+.animate-wind-2 {
+  animation: wind-streak 1.1s ease-in-out 0.25s infinite;
+}
+
+.animate-wind-3 {
+  animation: wind-streak 1.1s ease-in-out 0.5s infinite;
+}

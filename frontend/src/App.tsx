@@ -84,11 +84,9 @@ export function App() {
       <Header
         mode={mode}
         onModeChange={setMode}
-        showXtHeatmap={showXtHeatmap}
-        onToggleXtHeatmap={() => setShowXtHeatmap((prev) => !prev)}
       />
 
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 min-h-0 items-center p-4 lg:p-5">
+      <main className="mx-auto flex w-full max-w-[1440px] flex-1 min-h-0 items-start p-4 lg:p-5">
         <div className="grid w-full grid-cols-1 items-start gap-4 lg:grid-cols-[280px_1fr_280px] xl:grid-cols-[300px_1fr_300px]">
           {/* Top-Left HUD (Desktop col 1, Mobile order 3) */}
           <div className="order-3 lg:order-1">
@@ -110,6 +108,7 @@ export function App() {
               shotInput={shotInput}
               passInput={passInput}
               showXtHeatmap={showXtHeatmap}
+              onToggleXtHeatmap={() => setShowXtHeatmap((prev) => !prev)}
               onShotChange={setShotInput}
               onPassChange={setPassInput}
             />

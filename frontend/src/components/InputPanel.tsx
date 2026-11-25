@@ -64,17 +64,19 @@ export function InputPanel({
     Math.min(Math.max(Number.isFinite(val) ? val : 0, 0), max);
 
   return (
-    <aside className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+    <aside className="rounded-lg border border-slate-200 bg-white p-3.5">
+      <div className="mb-2.5 flex items-center justify-between border-b border-slate-200 pb-2">
+        <h2 className="text-sm font-bold tracking-tight text-slate-900">
           {mode === 'shot' ? 'Shot Parameters' : 'Pass Parameters'}
         </h2>
-        <span className="text-xs text-slate-400">120 × 80 yd</span>
+        <span className="text-xs font-medium text-slate-400">120 × 80 yd</span>
       </div>
 
       {/* Quick Presets */}
-      <div className="mb-4">
-        <p className="mb-1.5 text-xs font-medium text-slate-600">Presets</p>
+      <div className="mb-3 rounded-md border border-green-700/20 bg-green-50/60 p-2">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-green-800">
+          Presets
+        </p>
         <div className="grid grid-cols-2 gap-1.5">
           {mode === 'shot'
             ? SHOT_PRESETS.map((preset) => (
@@ -82,7 +84,7 @@ export function InputPanel({
                   key={preset.label}
                   type="button"
                   onClick={() => onShotChange({ ...shotInput, ...preset.values })}
-                  className="min-h-[36px] rounded border border-slate-200 bg-slate-50 px-2 py-1 text-left text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100"
+                  className="min-h-[30px] rounded border border-green-700/25 bg-white px-2 py-1 text-left text-xs font-semibold text-green-900 transition-colors hover:border-green-700/50 hover:bg-green-100/70"
                 >
                   {preset.label}
                 </button>
@@ -92,7 +94,7 @@ export function InputPanel({
                   key={preset.label}
                   type="button"
                   onClick={() => onPassChange({ ...passInput, ...preset.values })}
-                  className="min-h-[36px] rounded border border-slate-200 bg-slate-50 px-2 py-1 text-left text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100"
+                  className="min-h-[30px] rounded border border-green-700/25 bg-white px-2 py-1 text-left text-xs font-semibold text-green-900 transition-colors hover:border-green-700/50 hover:bg-green-100/70"
                 >
                   {preset.label}
                 </button>
@@ -138,45 +140,46 @@ export function InputPanel({
             </label>
           </div>
 
-          {/* Body Part */}
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">
-              Body Part
-            </span>
-            <select
-              value={shotInput.body_part}
-              onChange={(e) =>
-                onShotChange({ ...shotInput, body_part: e.target.value })
-              }
-              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-            >
-              {models.xg.labels.body_part.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* Body Part & Technique */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Body Part
+              </span>
+              <select
+                value={shotInput.body_part}
+                onChange={(e) =>
+                  onShotChange({ ...shotInput, body_part: e.target.value })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              >
+                {models.xg.labels.body_part.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          {/* Technique */}
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">
-              Technique
-            </span>
-            <select
-              value={shotInput.technique}
-              onChange={(e) =>
-                onShotChange({ ...shotInput, technique: e.target.value })
-              }
-              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-            >
-              {models.xg.labels.technique.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
-          </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                Technique
+              </span>
+              <select
+                value={shotInput.technique}
+                onChange={(e) =>
+                  onShotChange({ ...shotInput, technique: e.target.value })
+                }
+                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              >
+                {models.xg.labels.technique.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
           {/* Play Pattern */}
           <label className="block">
@@ -217,11 +220,11 @@ export function InputPanel({
           </label>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {/* Start Coordinates */}
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">
+              <span className="mb-0.5 block text-xs font-medium text-slate-600">
                 Start X
               </span>
               <input
@@ -233,11 +236,11 @@ export function InputPanel({
                 onChange={(e) =>
                   onPassChange({ ...passInput, start_x: clamp(parseFloat(e.target.value), 120) })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+                className="min-h-[34px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">
+              <span className="mb-0.5 block text-xs font-medium text-slate-600">
                 Start Y
               </span>
               <input
@@ -249,7 +252,7 @@ export function InputPanel({
                 onChange={(e) =>
                   onPassChange({ ...passInput, start_y: clamp(parseFloat(e.target.value), 80) })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+                className="min-h-[34px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
               />
             </label>
           </div>
@@ -257,7 +260,7 @@ export function InputPanel({
           {/* End Coordinates */}
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">
+              <span className="mb-0.5 block text-xs font-medium text-slate-600">
                 End X
               </span>
               <input
@@ -269,11 +272,11 @@ export function InputPanel({
                 onChange={(e) =>
                   onPassChange({ ...passInput, end_x: clamp(parseFloat(e.target.value), 120) })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+                className="min-h-[34px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">
+              <span className="mb-0.5 block text-xs font-medium text-slate-600">
                 End Y
               </span>
               <input
@@ -285,14 +288,14 @@ export function InputPanel({
                 onChange={(e) =>
                   onPassChange({ ...passInput, end_y: clamp(parseFloat(e.target.value), 80) })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+                className="min-h-[34px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
               />
             </label>
           </div>
 
           {/* Pass Height */}
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">
+            <span className="mb-0.5 block text-xs font-medium text-slate-600">
               Pass Height
             </span>
             <select
@@ -300,7 +303,7 @@ export function InputPanel({
               onChange={(e) =>
                 onPassChange({ ...passInput, pass_height: e.target.value })
               }
-              className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className="min-h-[34px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
               {models.pass.labels.pass_height.map((opt) => (
                 <option key={opt} value={opt}>
@@ -311,7 +314,7 @@ export function InputPanel({
           </label>
 
           {/* Toggles */}
-          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5">
             <span className="text-xs font-medium text-slate-700">
               Cross Into Box
             </span>
@@ -325,7 +328,7 @@ export function InputPanel({
             />
           </label>
 
-          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
+          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5">
             <span className="text-xs font-medium text-slate-700">
               Under Defender Pressure
             </span>
