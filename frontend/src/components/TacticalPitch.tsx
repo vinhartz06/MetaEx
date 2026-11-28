@@ -27,12 +27,12 @@ interface TacticalPitchProps {
 type DragTarget = 'shot' | 'pass-start' | 'pass-end' | null;
 
 const PLAY_PATTERN_DESCRIPTIONS: Record<string, string> = {
-  'Regular Play': 'Open-play possession not tied to a recent set piece.',
-  'From Free Kick': 'Shot taken directly or shortly after a free kick.',
-  'From Throw In': 'Shot developed from a throw-in restart.',
-  'From Corner': 'Shot following a corner kick delivery.',
+  'Regular Play': 'Open-play possession.',
+  'From Free Kick': 'Shot taken directly/shortly after a free kick.',
+  'From Throw In': 'Shot developed from a throw-in.',
+  'From Corner': 'Shot following a corner kick.',
   'From Counter': 'Fast break or transition attack.',
-  'From Goal Kick': 'Attacking sequence originating from a goal kick.',
+  'From Goal Kick': 'Attacking sequence from a goal kick.',
   'From Keeper': 'Play initiated by the goalkeeper in open play.',
   Penalty: 'Direct penalty kick from the 12-yard spot.',
   'From Kick Off': 'Sequence starting directly from a match kick-off.',
@@ -40,8 +40,8 @@ const PLAY_PATTERN_DESCRIPTIONS: Record<string, string> = {
 
 const PASS_HEIGHT_DESCRIPTIONS: Record<string, string> = {
   'Ground Pass': 'Ball rolls along the grass below ankle height.',
-  'Low Pass': 'Ball travels slightly off the ground, below shoulder height.',
-  'High Pass': 'Lofted ball traveling through the air above shoulder height.',
+  'Low Pass': 'Ball travels slightly off the ground.',
+  'High Pass': 'Lofted ball traveling high through the air.',
 };
 
 export function TacticalPitch({
