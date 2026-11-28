@@ -132,8 +132,8 @@ export function TacticalPitch({
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
-      <div className="mb-2 flex min-h-[28px] flex-wrap items-center justify-between gap-2">
-        <p className="rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-left text-xs text-slate-600">
+      <div className="mb-2 flex min-h-[28px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="w-full rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-left text-xs text-slate-600 sm:w-auto sm:max-w-[65%]">
           <span className="font-semibold text-slate-900">
             {activeOptionTitle}:
           </span>{' '}
@@ -141,12 +141,12 @@ export function TacticalPitch({
         </p>
 
         {mode === 'pass' ? (
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 self-end text-xs sm:self-auto">
             <span className="text-slate-500">Click moves:</span>
             <button
               type="button"
               onClick={() => setActivePassHandle('start')}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`min-h-[30px] rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                 activePassHandle === 'start'
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -157,7 +157,7 @@ export function TacticalPitch({
             <button
               type="button"
               onClick={() => setActivePassHandle('end')}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`min-h-[30px] rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
                 activePassHandle === 'end'
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -167,13 +167,13 @@ export function TacticalPitch({
             </button>
           </div>
         ) : (
-          <span className="text-xs text-slate-500">
+          <span className="self-end text-xs text-slate-500 sm:self-auto">
             Click or drag anywhere on the pitch
           </span>
         )}
       </div>
 
-      <div className="relative mx-auto w-full overflow-hidden rounded border border-green-700/30 bg-green-50 lg:max-h-[calc(100dvh-10.5rem)] lg:w-auto lg:aspect-[3/2]">
+      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded border border-green-700/30 bg-green-50 lg:max-h-[calc(100dvh-10.5rem)] lg:w-auto lg:aspect-[3/2]">
         <svg
           ref={svgRef}
           viewBox={`-2 -2 ${PITCH_WIDTH + 6} ${PITCH_HEIGHT + 4}`}

@@ -106,7 +106,7 @@ export function InputPanel({
         <div className="space-y-3">
           {/* Coordinates */}
           <div className="grid grid-cols-2 gap-2">
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1 block text-xs font-medium text-slate-600">
                 Origin X (0–120)
               </span>
@@ -142,7 +142,7 @@ export function InputPanel({
 
           {/* Body Part & Technique */}
           <div className="grid grid-cols-2 gap-2">
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1 block text-xs font-medium text-slate-600">
                 Body Part
               </span>
@@ -161,7 +161,7 @@ export function InputPanel({
               </select>
             </label>
 
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1 block text-xs font-medium text-slate-600">
                 Technique
               </span>

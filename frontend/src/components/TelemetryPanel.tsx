@@ -34,7 +34,7 @@ export function TelemetryPanel({
 
   return (
     <aside className="rounded-lg border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2.5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
         <h2 className="text-sm font-bold tracking-tight text-slate-900">
           {mode === 'shot' ? 'xG Prediction' : 'Pass Telemetry'}
         </h2>
@@ -157,7 +157,7 @@ export function TelemetryPanel({
 
           {/* Derived xA */}
           <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="text-xs font-medium text-slate-600">
                 Expected Assists (xA)
               </span>

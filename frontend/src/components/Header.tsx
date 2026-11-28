@@ -9,7 +9,7 @@ interface HeaderProps {
 export function Header({ mode, onModeChange }: HeaderProps) {
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-6">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center lg:px-6">
         <div className="flex items-center gap-2.5">
           {/* Animated Gliding Soccer Ball Logo */}
           <div className="flex h-9 w-11 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-green-50/70 px-1">
@@ -71,24 +71,24 @@ export function Header({ mode, onModeChange }: HeaderProps) {
           </a>
         </p>
 
-        <div className="order-2 flex flex-wrap items-center justify-end gap-2 md:order-3">
+        <div className="order-2 flex w-full items-center justify-end gap-2 sm:w-auto md:order-3">
           <div
             role="tablist"
             aria-label="Simulation Mode"
-            className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-0.5"
+            className="grid w-full grid-cols-2 rounded-md border border-slate-200 bg-slate-50 p-0.5 sm:inline-flex sm:w-auto"
           >
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'shot'}
               onClick={() => onModeChange('shot')}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-[36px] sm:px-3 ${
                 mode === 'shot'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Target className="h-3.5 w-3.5" />
+              <Target className="h-3.5 w-3.5 shrink-0" />
               <span>Shot (xG)</span>
             </button>
             <button
@@ -96,14 +96,14 @@ export function Header({ mode, onModeChange }: HeaderProps) {
               role="tab"
               aria-selected={mode === 'pass'}
               onClick={() => onModeChange('pass')}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-[36px] sm:px-3 ${
                 mode === 'pass'
                   ? 'bg-slate-900 text-white'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <ArrowUpRight className="h-3.5 w-3.5" />
-              <span>Pass (Completion · xT · xA)</span>
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Pass (Completion · xT · xA)</span>
             </button>
           </div>
         </div>
