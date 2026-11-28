@@ -1,3 +1,5 @@
+import { Info } from 'lucide-react';
+import { useState } from 'react';
 import type {
   MetaExModels,
   PassInput,
@@ -60,6 +62,10 @@ export function InputPanel({
   onShotChange,
   onPassChange,
 }: InputPanelProps) {
+  const [isCrossPinned, setIsCrossPinned] = useState(false);
+  const [isCrossHovered, setIsCrossHovered] = useState(false);
+  const showCrossInfo = isCrossPinned || isCrossHovered;
+
   const clamp = (val: number, max: number) =>
     Math.min(Math.max(Number.isFinite(val) ? val : 0, 0), max);
   const isPenalty = shotInput.play_pattern === 'Penalty';
@@ -246,11 +252,9 @@ export function InputPanel({
           </label>
 
           {/* Under Pressure */}
-          <label
+          <div
             className={`flex min-h-[44px] items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-2 transition-colors ${
-              isPenalty
-                ? 'cursor-not-allowed opacity-60'
-                : 'cursor-pointer hover:border-sky-300'
+              isPenalty ? 'opacity-60' : ''
             }`}
           >
             <span className="text-xs font-semibold text-sky-950">
@@ -258,19 +262,20 @@ export function InputPanel({
             </span>
             <input
               type="checkbox"
+              aria-label="Under Defender Pressure"
               disabled={isPenalty}
               checked={isPenalty ? false : shotInput.under_pressure}
               onChange={(e) =>
                 onShotChange({ ...shotInput, under_pressure: e.target.checked })
               }
               className={`h-4 w-4 accent-sky-600 ${
-                isPenalty ? 'cursor-not-allowed' : ''
+                isPenalty ? 'cursor-not-allowed' : 'cursor-pointer'
               }`}
             />
-          </label>
+          </div>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {/* Start Coordinates */}
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
@@ -364,33 +369,59 @@ export function InputPanel({
           </label>
 
           {/* Toggles */}
-          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-1.5 transition-colors hover:border-sky-300">
-            <span className="text-xs font-semibold text-sky-950">
-              Cross Into Box
-            </span>
-            <input
-              type="checkbox"
-              checked={passInput.is_cross}
-              onChange={(e) =>
-                onPassChange({ ...passInput, is_cross: e.target.checked })
-              }
-              className="h-4 w-4 accent-sky-600"
-            />
-          </label>
+          <div className="relative">
+            <div className="flex min-h-[34px] items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-sky-950">
+                <span>Cross Into Box</span>
+                <button
+                  type="button"
+                  aria-label="What is Cross Into Box?"
+                  aria-expanded={showCrossInfo}
+                  onClick={() => setIsCrossPinned((prev) => !prev)}
+                  onBlur={() => setIsCrossPinned(false)}
+                  onMouseEnter={() => setIsCrossHovered(true)}
+                  onMouseLeave={() => setIsCrossHovered(false)}
+                  className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-sky-700 transition-colors hover:bg-sky-200/70 hover:text-sky-950 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </span>
+              <input
+                type="checkbox"
+                aria-label="Cross Into Box"
+                checked={passInput.is_cross}
+                onChange={(e) =>
+                  onPassChange({ ...passInput, is_cross: e.target.checked })
+                }
+                className="h-4 w-4 cursor-pointer accent-sky-600"
+              />
+            </div>
 
-          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-1.5 transition-colors hover:border-sky-300">
+            {showCrossInfo && (
+              <div
+                role="tooltip"
+                className="absolute bottom-full left-0 z-20 mb-1.5 w-full rounded-md border border-slate-200 bg-white p-2.5 text-[11px] leading-relaxed text-slate-600 shadow-md"
+              >
+                <span className="font-semibold text-slate-900">Cross Into Box (is_cross):</span>{' '}
+                Marks a wide or aerial delivery into the penalty area. Crosses enter contested traffic, sharply lowering predicted completion probability.
+              </div>
+            )}
+          </div>
+
+          <div className="flex min-h-[34px] items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-1.5">
             <span className="text-xs font-semibold text-sky-950">
               Under Defender Pressure
             </span>
             <input
               type="checkbox"
+              aria-label="Under Defender Pressure"
               checked={passInput.under_pressure}
               onChange={(e) =>
                 onPassChange({ ...passInput, under_pressure: e.target.checked })
               }
-              className="h-4 w-4 accent-sky-600"
+              className="h-4 w-4 cursor-pointer accent-sky-600"
             />
-          </label>
+          </div>
         </div>
       )}
     </aside>

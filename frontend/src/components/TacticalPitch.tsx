@@ -125,7 +125,7 @@ export function TacticalPitch({
         'Ball height category for this pass.';
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
+    <section className="rounded-lg border border-slate-200 bg-white p-3 lg:p-3">
       <div className="mb-2 flex min-h-[28px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="w-full rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-left text-xs text-slate-600 sm:w-auto sm:max-w-[65%]">
           <span className="font-semibold text-slate-900">
@@ -147,7 +147,7 @@ export function TacticalPitch({
         )}
       </div>
 
-      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded border border-green-700/30 bg-green-50 lg:max-h-[calc(100dvh-10.5rem)] lg:w-auto lg:aspect-[3/2]">
+      <div className="relative mx-auto w-full max-w-full overflow-hidden rounded border border-green-700/30 bg-green-50 lg:max-h-[calc(100dvh-11.5rem)] lg:w-auto lg:aspect-[3/2]">
         <svg
           ref={svgRef}
           viewBox={`-2 -2 ${PITCH_WIDTH + 6} ${PITCH_HEIGHT + 4}`}
