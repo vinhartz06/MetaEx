@@ -62,6 +62,7 @@ export function InputPanel({
 }: InputPanelProps) {
   const clamp = (val: number, max: number) =>
     Math.min(Math.max(Number.isFinite(val) ? val : 0, 0), max);
+  const isPenalty = shotInput.play_pattern === 'Penalty';
 
   return (
     <aside className="rounded-lg border border-slate-200 bg-white p-3.5">
@@ -115,14 +116,19 @@ export function InputPanel({
                 min={0}
                 max={120}
                 step={0.5}
+                disabled={isPenalty}
                 value={Number(shotInput.x.toFixed(1))}
                 onChange={(e) =>
                   onShotChange({ ...shotInput, x: clamp(parseFloat(e.target.value), 120) })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+                className={`min-h-[40px] w-full rounded-md border px-2.5 text-sm font-medium tabular-nums focus:outline-none ${
+                  isPenalty
+                    ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500'
+                    : 'border-slate-200 bg-white text-slate-900 focus:border-slate-900'
+                }`}
               />
             </label>
-            <label className="block">
+            <label className="block min-w-0">
               <span className="mb-1 block text-xs font-medium text-slate-600">
                 Origin Y (0–80)
               </span>
@@ -131,11 +137,16 @@ export function InputPanel({
                 min={0}
                 max={80}
                 step={0.5}
+                disabled={isPenalty}
                 value={Number(shotInput.y.toFixed(1))}
                 onChange={(e) =>
                   onShotChange({ ...shotInput, y: clamp(parseFloat(e.target.value), 80) })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium tabular-nums text-slate-900 focus:border-slate-900 focus:outline-none"
+                className={`min-h-[40px] w-full rounded-md border px-2.5 text-sm font-medium tabular-nums focus:outline-none ${
+                  isPenalty
+                    ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500'
+                    : 'border-slate-200 bg-white text-slate-900 focus:border-slate-900'
+                }`}
               />
             </label>
           </div>
@@ -153,7 +164,12 @@ export function InputPanel({
                 }
                 className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
               >
-                {models.xg.labels.body_part.map((opt) => (
+                {(isPenalty
+                  ? models.xg.labels.body_part.filter(
+                      (opt) => opt === 'Right Foot' || opt === 'Left Foot'
+                    )
+                  : models.xg.labels.body_part
+                ).map((opt) => (
                   <option key={opt} value={opt}>
                     {opt}
                   </option>
@@ -166,17 +182,24 @@ export function InputPanel({
                 Technique
               </span>
               <select
-                value={shotInput.technique}
+                disabled={isPenalty}
+                value={isPenalty ? 'Normal' : shotInput.technique}
                 onChange={(e) =>
                   onShotChange({ ...shotInput, technique: e.target.value })
                 }
-                className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                className={`min-h-[40px] w-full rounded-md border px-2 text-sm focus:outline-none ${
+                  isPenalty
+                    ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500'
+                    : 'border-slate-200 bg-white text-slate-900 focus:border-slate-900'
+                }`}
               >
-                {models.xg.labels.technique.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
+                {(isPenalty ? ['Normal'] : models.xg.labels.technique).map(
+                  (opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  )
+                )}
               </select>
             </label>
           </div>
@@ -188,9 +211,27 @@ export function InputPanel({
             </span>
             <select
               value={shotInput.play_pattern}
-              onChange={(e) =>
-                onShotChange({ ...shotInput, play_pattern: e.target.value })
-              }
+              onChange={(e) => {
+                const nextPattern = e.target.value;
+                if (nextPattern === 'Penalty') {
+                  const nextBodyPart =
+                    shotInput.body_part === 'Right Foot' ||
+                    shotInput.body_part === 'Left Foot'
+                      ? shotInput.body_part
+                      : 'Right Foot';
+                  onShotChange({
+                    ...shotInput,
+                    play_pattern: nextPattern,
+                    x: 108,
+                    y: 40,
+                    body_part: nextBodyPart,
+                    technique: 'Normal',
+                    under_pressure: false,
+                  });
+                } else {
+                  onShotChange({ ...shotInput, play_pattern: nextPattern });
+                }
+              }}
               className="min-h-[40px] w-full rounded-md border border-slate-200 bg-white px-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
               {models.xg.labels.play_pattern.map((opt) => {
@@ -205,17 +246,26 @@ export function InputPanel({
           </label>
 
           {/* Under Pressure */}
-          <label className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
-            <span className="text-xs font-medium text-slate-700">
+          <label
+            className={`flex min-h-[44px] items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-2 transition-colors ${
+              isPenalty
+                ? 'cursor-not-allowed opacity-60'
+                : 'cursor-pointer hover:border-sky-300'
+            }`}
+          >
+            <span className="text-xs font-semibold text-sky-950">
               Under Defender Pressure
             </span>
             <input
               type="checkbox"
-              checked={shotInput.under_pressure}
+              disabled={isPenalty}
+              checked={isPenalty ? false : shotInput.under_pressure}
               onChange={(e) =>
                 onShotChange({ ...shotInput, under_pressure: e.target.checked })
               }
-              className="h-4 w-4 accent-slate-900"
+              className={`h-4 w-4 accent-sky-600 ${
+                isPenalty ? 'cursor-not-allowed' : ''
+              }`}
             />
           </label>
         </div>
@@ -314,8 +364,8 @@ export function InputPanel({
           </label>
 
           {/* Toggles */}
-          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5">
-            <span className="text-xs font-medium text-slate-700">
+          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-1.5 transition-colors hover:border-sky-300">
+            <span className="text-xs font-semibold text-sky-950">
               Cross Into Box
             </span>
             <input
@@ -324,12 +374,12 @@ export function InputPanel({
               onChange={(e) =>
                 onPassChange({ ...passInput, is_cross: e.target.checked })
               }
-              className="h-4 w-4 accent-slate-900"
+              className="h-4 w-4 accent-sky-600"
             />
           </label>
 
-          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5">
-            <span className="text-xs font-medium text-slate-700">
+          <label className="flex min-h-[36px] cursor-pointer items-center justify-between rounded-md border border-sky-200 bg-sky-50/70 px-3 py-1.5 transition-colors hover:border-sky-300">
+            <span className="text-xs font-semibold text-sky-950">
               Under Defender Pressure
             </span>
             <input
@@ -338,7 +388,7 @@ export function InputPanel({
               onChange={(e) =>
                 onPassChange({ ...passInput, under_pressure: e.target.checked })
               }
-              className="h-4 w-4 accent-slate-900"
+              className="h-4 w-4 accent-sky-600"
             />
           </label>
         </div>

@@ -33,9 +33,9 @@ const PLAY_PATTERN_DESCRIPTIONS: Record<string, string> = {
   'From Corner': 'Shot following a corner kick delivery.',
   'From Counter': 'Fast break or transition attack.',
   'From Goal Kick': 'Attacking sequence originating from a goal kick.',
-  'From Keeper': 'Play initiated by the goalkeeper in open play (throw or kick).',
+  'From Keeper': 'Play initiated by the goalkeeper in open play.',
   Penalty: 'Direct penalty kick from the 12-yard spot.',
-  'From Kick Off': 'Sequence starting directly from a match or half kick-off.',
+  'From Kick Off': 'Sequence starting directly from a match kick-off.',
 };
 
 const PASS_HEIGHT_DESCRIPTIONS: Record<string, string> = {
@@ -55,7 +55,7 @@ export function TacticalPitch({
 }: TacticalPitchProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragTarget, setDragTarget] = useState<DragTarget>(null);
-  const [activePassHandle, setActivePassHandle] = useState<'start' | 'end'>('end');
+  const isPenaltyLocked = mode === 'shot' && shotInput.play_pattern === 'Penalty';
 
   const clientToPitch = (clientX: number, clientY: number) => {
     const svg = svgRef.current;
@@ -70,6 +70,8 @@ export function TacticalPitch({
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (isPenaltyLocked) return;
+
     e.currentTarget.setPointerCapture(e.pointerId);
     const pt = clientToPitch(e.clientX, e.clientY);
 
@@ -79,19 +81,11 @@ export function TacticalPitch({
       return;
     }
 
-    // Pass mode: detect proximity to start or end handle, otherwise move activePassHandle
+    // Pass mode: drag Start (S) if near S, otherwise move/drag End (E)
     const distStart = Math.hypot(pt.x - passInput.start_x, pt.y - passInput.start_y);
     const distEnd = Math.hypot(pt.x - passInput.end_x, pt.y - passInput.end_y);
 
     if (distStart < 5 && distStart <= distEnd) {
-      setDragTarget('pass-start');
-      setActivePassHandle('start');
-      onPassChange({ ...passInput, start_x: pt.x, start_y: pt.y });
-    } else if (distEnd < 5) {
-      setDragTarget('pass-end');
-      setActivePassHandle('end');
-      onPassChange({ ...passInput, end_x: pt.x, end_y: pt.y });
-    } else if (activePassHandle === 'start') {
       setDragTarget('pass-start');
       onPassChange({ ...passInput, start_x: pt.x, start_y: pt.y });
     } else {
@@ -101,7 +95,7 @@ export function TacticalPitch({
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragTarget) return;
+    if (!dragTarget || isPenaltyLocked) return;
     const pt = clientToPitch(e.clientX, e.clientY);
     if (dragTarget === 'shot') {
       onShotChange({ ...shotInput, x: pt.x, y: pt.y });
@@ -141,34 +135,14 @@ export function TacticalPitch({
         </p>
 
         {mode === 'pass' ? (
-          <div className="flex flex-wrap items-center justify-end gap-1.5 self-end text-xs sm:self-auto">
-            <span className="text-slate-500">Click moves:</span>
-            <button
-              type="button"
-              onClick={() => setActivePassHandle('start')}
-              className={`min-h-[30px] rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
-                activePassHandle === 'start'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              Start (S)
-            </button>
-            <button
-              type="button"
-              onClick={() => setActivePassHandle('end')}
-              className={`min-h-[30px] rounded px-2.5 py-1 font-medium transition-colors sm:min-h-0 sm:px-2 sm:py-0.5 ${
-                activePassHandle === 'end'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              End (E)
-            </button>
-          </div>
+          <span className="self-end text-xs text-slate-500 sm:self-auto">
+            Drag S or E · Click to move E
+          </span>
         ) : (
           <span className="self-end text-xs text-slate-500 sm:self-auto">
-            Click or drag anywhere on the pitch
+            {isPenaltyLocked
+              ? 'Penalty spot locked at (108, 40)'
+              : 'Click or drag anywhere on the pitch'}
           </span>
         )}
       </div>
@@ -177,7 +151,9 @@ export function TacticalPitch({
         <svg
           ref={svgRef}
           viewBox={`-2 -2 ${PITCH_WIDTH + 6} ${PITCH_HEIGHT + 4}`}
-          className="block aspect-[3/2] w-full cursor-crosshair touch-none select-none"
+          className={`block aspect-[3/2] w-full touch-none select-none ${
+            isPenaltyLocked ? 'cursor-not-allowed' : 'cursor-crosshair'
+          }`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
