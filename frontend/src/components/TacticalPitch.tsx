@@ -20,12 +20,29 @@ interface TacticalPitchProps {
   shotInput: ShotInput;
   passInput: PassInput;
   showXtHeatmap: boolean;
-  onToggleXtHeatmap: () => void;
   onShotChange: (next: ShotInput) => void;
   onPassChange: (next: PassInput) => void;
 }
 
 type DragTarget = 'shot' | 'pass-start' | 'pass-end' | null;
+
+const PLAY_PATTERN_DESCRIPTIONS: Record<string, string> = {
+  'Regular Play': 'Open-play possession not tied to a recent set piece.',
+  'From Free Kick': 'Shot taken directly or shortly after a free kick.',
+  'From Throw In': 'Shot developed from a throw-in restart.',
+  'From Corner': 'Shot following a corner kick delivery.',
+  'From Counter': 'Fast break or transition attack.',
+  'From Goal Kick': 'Attacking sequence originating from a goal kick.',
+  'From Keeper': 'Play initiated by the goalkeeper in open play (throw or kick).',
+  Penalty: 'Direct penalty kick from the 12-yard spot.',
+  'From Kick Off': 'Sequence starting directly from a match or half kick-off.',
+};
+
+const PASS_HEIGHT_DESCRIPTIONS: Record<string, string> = {
+  'Ground Pass': 'Ball rolls along the grass below ankle height.',
+  'Low Pass': 'Ball travels slightly off the ground, below shoulder height.',
+  'High Pass': 'Lofted ball traveling through the air above shoulder height.',
+};
 
 export function TacticalPitch({
   mode,
@@ -33,7 +50,6 @@ export function TacticalPitch({
   shotInput,
   passInput,
   showXtHeatmap,
-  onToggleXtHeatmap,
   onShotChange,
   onPassChange,
 }: TacticalPitchProps) {
@@ -105,67 +121,55 @@ export function TacticalPitch({
 
   const maxXt = 0.2863;
 
+  const activeOptionTitle =
+    mode === 'shot' ? shotInput.play_pattern : passInput.pass_height;
+  const activeOptionDesc =
+    mode === 'shot'
+      ? PLAY_PATTERN_DESCRIPTIONS[shotInput.play_pattern] ??
+        'Play pattern context for this shot.'
+      : PASS_HEIGHT_DESCRIPTIONS[passInput.pass_height] ??
+        'Ball height category for this pass.';
+
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
       <div className="mb-2 flex min-h-[28px] flex-wrap items-center justify-between gap-2">
-        {mode === 'pass' ? (
-          <>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-600">
-                16×12 xT Grid
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={showXtHeatmap}
-                aria-label="Toggle 16x12 xT Grid"
-                onClick={onToggleXtHeatmap}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
-                  showXtHeatmap
-                    ? 'border-green-700 bg-green-700'
-                    : 'border-slate-300 bg-slate-200'
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    showXtHeatmap ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
-              </button>
-            </div>
+        <p className="rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-1 text-left text-xs text-slate-600">
+          <span className="font-semibold text-slate-900">
+            {activeOptionTitle}:
+          </span>{' '}
+          {activeOptionDesc}
+        </p>
 
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-slate-500">Click moves:</span>
-              <button
-                type="button"
-                onClick={() => setActivePassHandle('start')}
-                className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                  activePassHandle === 'start'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                Start (S)
-              </button>
-              <button
-                type="button"
-                onClick={() => setActivePassHandle('end')}
-                className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                  activePassHandle === 'end'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                End (E)
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="flex w-full justify-end">
-            <span className="text-xs text-slate-500">
-              Click or drag anywhere on the pitch
-            </span>
+        {mode === 'pass' ? (
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-slate-500">Click moves:</span>
+            <button
+              type="button"
+              onClick={() => setActivePassHandle('start')}
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                activePassHandle === 'start'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              Start (S)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActivePassHandle('end')}
+              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                activePassHandle === 'end'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              End (E)
+            </button>
           </div>
+        ) : (
+          <span className="text-xs text-slate-500">
+            Click or drag anywhere on the pitch
+          </span>
         )}
       </div>
 

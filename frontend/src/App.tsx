@@ -108,7 +108,6 @@ export function App() {
               shotInput={shotInput}
               passInput={passInput}
               showXtHeatmap={showXtHeatmap}
-              onToggleXtHeatmap={() => setShowXtHeatmap((prev) => !prev)}
               onShotChange={setShotInput}
               onPassChange={setPassInput}
             />
@@ -120,6 +119,8 @@ export function App() {
               mode={mode}
               shotResult={shotResult}
               passResult={passResult}
+              showXtHeatmap={showXtHeatmap}
+              onToggleXtHeatmap={() => setShowXtHeatmap((prev) => !prev)}
             />
           </div>
         </div>

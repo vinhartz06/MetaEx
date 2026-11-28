@@ -8,12 +8,16 @@ interface TelemetryPanelProps {
   mode: SimulationMode;
   shotResult: ShotResult;
   passResult: PassResult;
+  showXtHeatmap: boolean;
+  onToggleXtHeatmap: () => void;
 }
 
 export function TelemetryPanel({
   mode,
   shotResult,
   passResult,
+  showXtHeatmap,
+  onToggleXtHeatmap,
 }: TelemetryPanelProps) {
   const getCategoryBadgeStyle = (category: ShotResult['chanceCategory']) => {
     switch (category) {
@@ -34,6 +38,31 @@ export function TelemetryPanel({
         <h2 className="text-sm font-bold tracking-tight text-slate-900">
           {mode === 'shot' ? 'xG Prediction' : 'Pass Telemetry'}
         </h2>
+        {mode === 'pass' && (
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-600">
+              16×12 xT Grid
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showXtHeatmap}
+              aria-label="Toggle 16x12 xT Grid"
+              onClick={onToggleXtHeatmap}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                showXtHeatmap
+                  ? 'border-green-700 bg-green-700'
+                  : 'border-slate-300 bg-slate-200'
+              }`}
+            >
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                  showXtHeatmap ? 'translate-x-4' : 'translate-x-0.5'
+                }`}
+              />
+            </button>
+          </div>
+        )}
       </div>
 
       {mode === 'shot' ? (
